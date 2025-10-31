@@ -1,0 +1,515 @@
+---
+title: "Project 1: Exploratory Data Analysis"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 3
+---
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, eval = TRUE,  
+                      warning = TRUE, message = FALSE, 
+                      fig.align = "center",
+                      R.options = list(max.print=100))
+
+# Edit the file starting below
+```
+
+### Enter the group number and name here: Team Effervescent (Group 5)
+
+### Enter the names of the group members here: Mohsen Baig, Emily Kolach, Jennifer Nguyen, Sangyun Yi
+
+**This project is not due until mid Oct. Please follow the instructions in each part closely. There are two lab sessions devoted to work on this project, you will need to work on other parts on your own time with your group.**
+
+Our data in this project is provided by the [Austin Animal Center](https://www.austintexas.gov/department/animal-services) and **updated on a weekly basis**. It is separated into 2 datasets:
+
+-   [Intakes](https://data.austintexas.gov/Health-and-Community-Services/Austin-Animal-Center-Intakes/wter-evkm):
+    -   "Animal Center Intakes from Oct, 1st 2013 to present. Intakes represent the status of animals as they arrive at the Animal Center. All animals receive a unique Animal ID during intake."
+-   [Outcomes](https://data.austintexas.gov/Health-and-Community-Services/Austin-Animal-Center-Outcomes/9t4d-g238):
+    -   "Animal Center Outcomes from Oct, 1st 2013 to present. Outcomes represent the status of animals as they leave the Animal Center. All animals receive a unique Animal ID during intake. Annually over 90% of animals entering the center, are adopted, transferred to rescue or returned to their owners. The Outcomes data set reflects that Austin is the largest "No Kill" city in the country."
+
+**Guiding data questions: how long are animals staying in the center? What proportion of animals stay in the center longer than a week, a month, a year? how does other variables affect how long an animal stays in the center, for example, type of animals, timeline (pre-, during and post- pandemic), the type of the intake and the type of outcome, etc. Note, the same animal could stay in the center multiple times, we will count those as separate stays.**
+
+**Important:** pause here and discuss with your group, without looking into the details of the data, what data do you need to answer these questions?
+
+You will need the following packages, but feel free to add more:
+
+```{r, warning=FALSE}
+# Upload the package
+library(tidyverse)
+library(lubridate)
+```
+
+------------------------------------------------------------------------
+
+# Part 1: Getting to know your data
+
+**complete during lab sessions on 9/20 and 9/23**
+
+### Question 1: (2 pts)
+
+Do you know you can read data directly from a website using `read_csv` function in package `readr` which is part of `tidyverse`? This means as the data being updated weekly on the website, your data analysis will be updated automatically. The downside is if something change in the source data, such as format, your code may breakdown.
+
+Here are the steps to read in the data `Intakes` directly without downloading it:
+
+-   url for Intakes (Do NOT click this link): https://data.austintexas.gov/api/views/wter-evkm/rows.csv?accessType=DOWNLOAD
+
+<!-- -->
+
+-   if you copy and paste this url in your web browser, a copy of csv file will be downloaded to your computer. Please DO NOT do this.
+
+-   instead, copy and paste this url and put it as a **character** inside the `read_csv` function for the first argument `file`. If you need help, look up documentation of `read_csv`.
+
+Follow the steps and read in the data `Intakes` and name it `intake`.
+
+```{r}
+# Importing dataset: this may take a few seconds depends on how powerful your computer is
+# Please try not to rerun this code until absolutely necessary 
+# i.e. you only need to read in your data once in each working session
+
+# Use the read_csv() function to read the dataset directly from the link
+intake <- read_csv("https://data.austintexas.gov/api/views/wter-evkm/rows.csv?accessType=DOWNLOAD")
+
+head(intake)
+```
+
+### Question 2: (4 pts)
+
+Use code to answer the following questions:
+
+1.  print a time stamp to document the current date and time, use `date()` function, and assign it to a variable called `today`.
+
+2.  how many rows and columns does the `intake` dataset have as of the current time stamp?
+
+```{r}
+# Print the current date using the date() function
+today <- date()
+today
+
+# Display the number of rows and columns in the dataset using the dim() function
+dim(intake)
+
+```
+
+**Your answer here: There are currently 168,046 rows and 12 columns in the 'intake' dataset.**
+
+------------------------------------------------------------------------
+
+### Question 3: (4 pts)
+
+Investigate the variable `Animal Type` in `intake` data:
+
+-   Identify the type of variable.
+
+-   Create a `ggplot` to visualize the variable, and make sure your plot has a title and meaningful labels.
+
+*Note: to manipulate variable names with spaces or special characters, put the name between slanted quotes \`. You can also see this if you type data\$ and choose the variable from the drop-down list.*
+
+```{r}
+# Create a bar plot to visualize the Animal Type
+ggplot(data = intake, aes(x = `Animal Type`)) + 
+  geom_bar(aes(fill = `Animal Type`)) +
+  # Add labels
+  labs(title = "Distribution of Animal Types in Intake Data",
+       x = "Animal Type",
+       y = "Count") +
+  # Remove the legend
+  theme(legend.position = "none")
+
+```
+
+**Your answer here:  The variable 'Animal Type' in the 'intake' dataset is a categorical variable. Categorical variables represent distinct groups or categories and can be divided into nominal categories, which do not have a natural order. In this case, the 'Animal Type' variable categorizes the different types of animals (e.g., dog, cat, etc.) without implying a specific order.**
+
+### Question 4: (4 pts)
+
+As you can see in the visualization above, the animal types birds and livestock have so few of them, so we decide to combine them with Other. Use `mutate` function to create a new column named `animal_type` which should have only 3 categories: cat, dog and other, then create the a data visualization for `animal_type`.
+
+**Hint:**
+
+-   use the [`case_when`](https://dplyr.tidyverse.org/reference/case_when.html) function and the pipe operator, so you don't have to save the mutated data.
+
+-   example code: `case_when (cond1 ~ output1, cond2 ~ output2, TRUE ~ output3 )`, please notice `TRUE` represent everything else when both cond1 and cond2 return `FALSE`.
+
+```{r}
+# Combine the birds and livestock as 'other' using the mutate() function
+animal_counts <- intake %>%
+  mutate(animal_type = case_when(
+    `Animal Type` == "Cat" ~ "Cat",
+    `Animal Type` == "Dog" ~ "Dog",
+    TRUE ~ "Other"  # Combine birds and livestock into "Other"
+  )) %>%
+  group_by(animal_type) %>%
+  summarise(count = n())
+
+# Create a bar plot to visualize the Animal Type
+ggplot(animal_counts, aes(x = animal_type, y = count, fill = animal_type)) +
+  geom_bar(stat = "identity") +
+  # Add labels
+  labs(title = "Distribution of Animal Types in Intake Data",
+       x = "Animal Type",
+       y = "Count") +
+  # Remove the legend
+  theme(legend.position = "none")
+
+```
+
+### Question 5: (4 pts)
+
+How can we quickly investigate the `Animal Type` and `Intake Type`? Notice both are categorical variables. In base R, there is a convenient function `table` to do this. Look up the documentation and create some summary statistics (i.e. counts) for these two variables.
+
+```{r}
+### Create tables for Animal Type and Intake Type to view counts
+table(intake$'Animal Type')
+table(intake$'Intake Type')
+
+```
+
+### Question 6: (2 pts)
+
+Read in the data `Outcomes` and name it `outcome` using the same way as before (without saving a local copy), check for number of rows and columns, and take a look at few rows.
+
+-   url for Outcomes (Do NOT click this link): https://data.austintexas.gov/api/views/9t4d-g238/rows.csv?accessType=DOWNLOAD
+
+```{r}
+# Use the read_csv() function to read the dataset directly from the link
+outcome <- read_csv("https://data.austintexas.gov/api/views/9t4d-g238/rows.csv?accessType=DOWNLOAD")
+
+# Displat the number of rows and columns in the dataset using the dim() function
+dim(outcome)
+
+# Display the first 6 rows of the dataset
+head(outcome)
+
+```
+
+------------------------------------------------------------------------
+
+# Part 2: Putting data together
+
+**complete before lab sessions on 10/11 and 10/14**
+
+In this part, you will join the `intake` and `outcome` datasets together to find answers to the data questions. Before writing code, discuss with your group:
+
+-   why do we want to join the two datasets?
+-   what are the common columns that allow us to join?
+-   which type of join should we use: outer, inner, left/right, etc?
+-   do you foresee any issue after the join?
+
+
+### Question 7: (4 pts)
+
+Choose the appropriate type of join and appropriate column(s) to join by, and name your joined dataset as `austin_animal`. Please justify your choice. If you get any warning message about the join, you can ignore it for now. **Notice** warming message is not an error, your code should be running even if there's a warning.**
+
+```{r}
+# Use full join to join the intake and outcome datasets by Animal ID
+austin_animal <- intake %>%
+  full_join(outcome, by = "Animal ID")
+
+# Display the first 6 rows of the joined dataset
+head(austin_animal)
+
+```
+
+**Your answer here: We chose a full join to ensure that all records from both the intake and outcome datasets are included, incorporating every animal whether they have matching entries or only one type of data, providing a comprehensive dataset for analysis.**
+
+### Question 8: (4 pts)
+
+Take a look at `austin_animal`, it's time for sanity check and cleaning up. What did you notice in the data set? Please list all the issues that require investigation and cleaning up.
+
+```{r}
+# Display a summary of the joined dataset
+summary(austin_animal)
+
+# Check for missing values in important columns
+missing_values <- colSums(is.na(austin_animal))
+missing_values[missing_values > 0]
+
+# Check for duplicate Animal IDs and display the count of duplicates
+num_duplicates <- sum(duplicated(austin_animal$`Animal ID`))
+cat("Number of duplicate Animal IDs:", num_duplicates, "\n")
+
+# Check for date inconsistencies (cases where the intake date is later than the outcome date)
+inconsistent_dates <- austin_animal %>%
+  filter(`DateTime.x` > `DateTime.y`) %>%
+  summarise(inconsistent_dates_count = n())
+inconsistent_dates
+
+```
+
+**Your answer here: When performing sanity checks on the Austin Animal dataset, we need to look for missing values in key columns like intake and outcome dates, ensure there are no duplicate entries based on Animal ID, and verify that intake dates occur before or on the same day as outcome dates. There are 64,080 duplicate Animal IDs, many missing values, and 39,839 inconsistent dates.**
+
+
+### Question 9: (4 pts)
+
+We should expect all the animals in the `outcome` have records in `intake`. Is this the case? How do we find out? **Hint:** think about what would happen to the merged data if an animal in `outcome` does not have a match in `intake`, then use code to find the number of rows in `austin_animal` that are missing all `intake` information. How many rows are there?
+
+```{r}
+# Find number of rows where intake information is missing
+austin_animal %>%
+  filter(if_all(c("Intake Type", "Intake Condition", "DateTime.x", "MonthYear.x", "Found Location",), is.na)) %>%
+  summarise(missing_rows = n())
+
+```
+
+**Your answer here: We found that there are 815 rows in the joined dataset that are missing intake information, meaning some animals left the center without a recorded intake.**
+
+### Question 10: (8 pts)
+
+Let's do some major cleaning, save the final dataset as `austin_animal_clean`. Feel free to use the pipe operator along the way to avoid saving intermediate results as new dataframe, since the data is a bit large.
+
+**Hint:** some tidyverse functions you will need: `select`, `rename`, `filter`, but feel free to use more!
+
+-   Only keep the following columns in `austin_animal` and rename some columns accordingly:
+    -   `Animal ID`, `Intake Type`, `Intake Condition` and `Outcome Type`
+    -   `DateTime.x` and `DateTime.y`, you should rename them as `DataTimeIntake` and `DateTimeOutcome`, **please make sure you know which one is which one, based on the type of join and the order of datasets you put in the join, and name them correctly!**
+    -   `Animal Type.x` and `Animal Type.y` keep either one, and rename as `Animal Type`.
+-   Filter out the rows where any of these columns having missing values:
+    -   `DataTimeIntake` and `DateTimeOutcome`, **these are the key columns we need to calculate the time spent in the center.**
+
+```{r}
+# Clean the dataset and rename the columns
+austin_animal_clean <- austin_animal %>%
+  select(`Animal ID`, 
+         `Intake Type`, 
+         `Intake Condition`, 
+         `Outcome Type`, 
+         `DateTime.x`, 
+         `DateTime.y`, 
+         `Animal Type.x`) %>%
+  rename(DateTimeIntake = `DateTime.x`, 
+         DateTimeOutcome = `DateTime.y`, 
+         `Animal Type` = `Animal Type.x`) %>%
+  filter(!is.na(DateTimeIntake) & !is.na(DateTimeOutcome)) %>%
+  filter(DateTimeIntake <= DateTimeOutcome)
+
+# Display the first 6 rows of the cleaned dataset
+head(austin_animal_clean)
+
+```
+
+# Part 3: Calculate the key variable
+
+**complete during lab sessions on 10/11 and 10/14**
+
+### Question 11: (2 pts)
+
+First check the data type of columns `DataTimeIntake` and `DateTimeOutcome` using function `class`, what types are they? What data types do you need to correctly calculate the times in between intake and outcome?
+
+```{r}
+# Display the data type of 'DateTimeIntake' and 'DateTimeOutcome' columns
+class(austin_animal_clean$DateTimeIntake)
+class(austin_animal_clean$DateTimeOutcome)
+
+```
+
+**Your answer here: The data types for both DateTimeIntake and DateTimeOutcome are characters. To correctly calculate the time difference, we need both columns to be in Date format, as these types support date/time arithmetic.**
+
+### Question 12: (6 pts)
+
+We will attempt to convert those DateTime into the correct type: despiting trying functions like `as.Date` in base R, and `as_date` in lubridate, none of them gets the job done. Remember you should always do some spot check to make sure the output is correct.
+
+Let's resort to old fashion string processing technique. Notice the `DateTime` column is a character in the format of "mm/dd/yyyy hh:mm:ss AM", the plan is to first extract the "mm/dd/yyyy" part, then convert to datetime.
+
+-   check out the function `str_split_fixed`, the goal here is to split the vector of characters by space, then return the first segment as another vector.
+-   once you confirm the correct part of character "mm/dd/yyyy" is returned, you can apply the `mdy` function to convert them to correct data type.
+-   finally, add the correct dates as two columns with the name `IntakeDate` and `OutcomeDate` in your `austin_animal_clean` (you can add multiple columns in one `mutate`).
+
+```{r}
+# Split the DateTime columns by space to extract the "mm/dd/yyyy" using the str_split_fixed function
+# Apply the mdy() function to convert to the correct data type
+# Add the correct data type as the two columns
+austin_animal_clean <- austin_animal_clean %>%
+  mutate(
+    IntakeDate = mdy(str_split_fixed(DateTimeIntake, " ", 2)[,1]),
+    OutcomeDate = mdy(str_split_fixed(DateTimeOutcome, " ", 2)[,1]))
+
+# Display the first 6 rows of the dataset with the new columns
+head(austin_animal_clean)
+
+```
+
+### Question 13: (6 pts)
+
+Now you can use the correct `IntakeDate` and `OutcomeDate` columns to calculate the most important variable for our analysis: days spent in the center.
+
+-   use function `difftime` and make sure it returns day as unit. If you don't know what order to put in the dates as argument, check out the documentation!
+-   calculate and add a new column named `DaysInCenter` to your data.
+-   to ease future analysis, we should save `DaysInCenter` as integers instead of a special data type, use function `as.integer`.
+
+```{r}
+# Calculate days spent in the center
+austin_animal_clean <- austin_animal_clean %>%
+  mutate(
+    DaysInCenter = as.integer(difftime(OutcomeDate, IntakeDate, units = "days")))
+
+# Display the first 6 rows of the dataset with the new column
+head(austin_animal_clean)
+
+```
+
+### Question 14: (4 pts)
+
+Use `ggplot` to create a data visualization to explore the distribution of our key variable `DaysInCenter`. You don't have to worry about details of the plot, i.e, use all of default choices for now. Make sure to include all data and have a title and proper labels
+
+```{r}
+# Create a histogram to visualize the distribution of DaysInCenter
+ggplot(austin_animal_clean, aes(x = DaysInCenter)) +
+  geom_histogram(binwidth = 5, fill = "lightblue", color = "steelblue") +
+  # Add labels
+  labs(title = "Distribution of Days Spent in the Center", 
+       x = "Days in Center", 
+       y = "Count")
+
+```
+
+If you have a plot by now, it surely does not look right. What happened??? To dig in deeper, calculate some summary statistics for our key variable `DaysInCenter` using `summary` function, and think about why this would happen.
+
+```{r}
+# Summary statistics to check for unusual values
+summary(austin_animal_clean$DaysInCenter)
+
+```
+
+### Question 15: (2 pts)
+
+To help you further investigate the issue, please look up some records in the data: meet your new friend `Little Girl`, and look up her records using `Animal ID` A819006 in `intake`, `outcome` and joined data `austin_animal` (which contains more columns than the clean version) to fully understand the situation.
+
+This is how Little Girl looks like in my imagination: ![](https://www.thegreatcat.org/wp-content/uploads/2022/08/White__Ginger_Domestic_long-haired_cat-1250x892.jpg) [image credit](https://www.thegreatcat.org/cat-breeds-and-species/domestic-long-hair-cat/)
+
+```{r}
+# Lookup Little Girl's records by Animal ID in the joined dataset
+little_girl_intake <- intake %>%
+  filter(`Animal ID` == "A819006")
+
+little_girl_outcome <- outcome %>%
+  filter(`Animal ID` == "A819006")
+
+little_girl <- austin_animal %>%
+  filter(`Animal ID` == "A819006")
+
+# View Little Girl's intake and outcome data
+little_girl_intake
+little_girl_outcome
+little_girl
+ 
+```
+
+**Your answer here: After inspecting Little Girl's data in each dataset, the issue arises when an animal has multiple intake and outcome entries, which can lead to misalignment in calculating the days in the center. For example, if an animal is brought in, adopted out, then returned, and the records aren't properly aligned by matching intake and outcome dates in sequence, it can result in negative or incorrect 'DaysInCenter' values.**
+
+
+------------------------------------------------------------------------
+
+# Part 4: The real project!
+
+**complete before the final due date 10/18**
+
+This is the "research" part of your research project, and will be a lot less guided. As a group, you will do some research and find some solution to the problem, so feel free to brainstorm and test your ideas. There are definitely more than one way to do it. However, please clearly cite and link any resources you have found helpful. For example, if you take a chunk of code from the Internet, please link the source; if you asked any AI tool, please include your prompt and the respond from the tool.
+
+## Part 4.1: (8 pts)
+
+In this part, you will calculate the `DaysInCenter` correctly. **Remember, you cannot find the solution without fully understand the problem.** Why is the `DaysInCenter` wrong? Where is the source of the error?
+
+```{r}
+# Process the data and handle multiple entries for the same Animal ID
+austin_animal_clean <- austin_animal_clean %>%
+  # Group by Animal ID to handle multiple entries
+  group_by(`Animal ID`) %>%
+  # Arrange by DateTimeIntake to match intakes and outcomes in sequence
+  arrange(DateTimeIntake, DateTimeOutcome) %>%
+  # Correct any incorrectly entered dates
+  mutate(
+    # Swap dates if IntakeDate is more recent than OutcomeDate
+    DateTimeIntake = ifelse(DateTimeIntake > DateTimeOutcome, DateTimeOutcome, DateTimeIntake),
+    DateTimeOutcome = ifelse(DateTimeIntake > DateTimeOutcome, DateTimeIntake, DateTimeOutcome)) %>%
+  # Calculate DaysInCenter for each intake-outcome pair
+  mutate(
+    DaysInCenter = as.integer(difftime(OutcomeDate, IntakeDate, units = "days"))) %>%
+  # Ungroup the data after processing
+  ungroup()
+```
+
+Some ways to handle this issue is simpler and more elegant than others. However, a solution is a solution, you will get full credit as long as the final answer is correct. For your reference, my solution requires 4 lines of code. Calculate the summary statistics for `DaysInCenter` again after you believe you have fixed the problem.
+
+```{r}
+# Display summary statistics to check for unusual values
+summary(austin_animal_clean$DaysInCenter)
+
+```
+
+If your code does not work, you can provide what's called ["PseudoCode"](https://en.wikipedia.org/wiki/Pseudocode). You will get partial credit for having the correct pseudocode.
+
+**Your answer here: We correctly identified the issue after examining Little Girl's records. The primary problem was ensuring that the intake data was accurately matched with the corresponding outcome data, especially given the sequence in which entries were recorded in the system. To address this, we utilized the dplyr package to group the data by Animal ID and arrange it based on DateTimeIntake and DateTimeOutcome. This ensured that each intake was paired with the appropriate outcome in the correct order. We referred to a helpful GeeksforGeeks article that guided us on using the arrange() function effectively to achieve this alignment: https://www.geeksforgeeks.org/dplyr-arrange-function-in-r/. Additionally, we referred to this article written by Aaron Schlegel to furthur correct any switched DateTimeIntake and DateTimeOutcome dates: https://aaronschlegel.me/intake-outcome-austin-animal-center-analysis.html.**
+
+## Part 4.2: (10 pts)
+
+In this part, you will finally answer some data questions. Feel free to use data summary as well as visualization to answer different questions. To get meaningful conclusions, feel free to focus on some subgroups of the data. For example, only look at certain outcome type, or intake condition, or common animal types, or exclude some outliers (totally your call!). However, please make sure you document all the steps clearly. For your presentation, you have to include **at least 3** data visualization to practice storytelling with data.
+
+```{r}
+# Calculate average DaysInCenter by Intake Condition
+avg_time_by_condition <- austin_animal_clean %>%
+  group_by(`Intake Condition`) %>%
+  summarize(AverageDays = mean(DaysInCenter, na.rm = TRUE)) %>%
+  arrange(desc(AverageDays))
+
+# Create a bar plot to visualize average time in shelter by Intake Condition
+ggplot(data = avg_time_by_condition, aes(x = reorder(`Intake Condition`, -AverageDays), y = AverageDays)) +
+  geom_bar(stat = "identity", fill = "lightblue", color = "steelblue") +
+  # Add labels
+  labs(title = "Average Time in Shelter by Intake Condition",
+       x = "Intake Condition",
+       y = "Average Days in Shelter") +
+  # Adjust labels
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  
+```
+
+```{r}
+# Calculate average DaysInCenter by Animal Type
+avg_time_in_shelter <- austin_animal_clean %>%
+  group_by(`Animal Type`) %>%
+  summarize(AverageDays = mean(DaysInCenter, na.rm = TRUE)) %>%
+  arrange(desc(AverageDays))
+
+# Create a bar plot to visualize average time in shelter by Animal Type
+ggplot(data = avg_time_in_shelter, aes(x = reorder(`Animal Type`, -AverageDays), y = AverageDays)) +
+  geom_bar(stat = "identity", fill = "lightblue", color = "steelblue") +
+  # Add labels
+  labs(title = "Average Time in Shelter by Animal Type",
+       x = "Animal Type",
+       y = "Average Days in Shelter") +
+  # Minimal theme
+  theme_minimal()
+
+```
+
+```{r}
+# Group data by Intake Type and count the number of occurrences
+intake_type_count <- austin_animal_clean %>%
+  group_by(`Intake Type`) %>%
+  summarise(Count = n())
+
+# Create a bar chart for Intake Type
+ggplot(intake_type_count, aes(x = reorder(`Intake Type`, -Count), y = Count, fill = `Intake Type`)) +
+  geom_bar(stat = "identity") +
+  # Add labels
+  labs(title = "Number of Animals by Intake Type", 
+       x = "Intake Type", 
+       y = "Number of Animals") +
+  # Adjust labels
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  # Remove the legend
+  theme(legend.position = "none")
+```
+
+------------------------------------------------------------------------
+
+### Formatting: (2 pt)
+
+Make sure the names of all group members are included at the beginning of the document.
+
+Knit your file! Please always knit into html! Once it knits in html, click on `Open in Browser` at the top left of the window pops out. Print your html file into pdf from your browser.
+
+Any issue? Ask other classmates or TA!
+
+Finally, remember to select pages for each question when submitting your pdf to Gradescope and to identify your group members.
